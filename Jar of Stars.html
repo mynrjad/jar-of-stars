@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jar of Stars</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{ /* quiet column: wordmark and count on top, jar in the middle, one slim paper strip to write on */
+  --bg:#0e0e24; --bg2:#1a1740; --paper:#eeeaf7; --ink:#2b2745; --accent:#f2d28b; --text:#d9d6ee; --dim:#9f9bc4;
+  --font:'DM Sans',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%}
+body{margin:0;min-height:100%;overflow-x:hidden;background-color:var(--bg);background-image:linear-gradient(var(--bg),var(--bg2));background-attachment:fixed;color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="sky" aria-hidden="true"></div>
+
+<main class="page">
+
+<style>
+#sky{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#sky i{position:absolute;border-radius:50%;opacity:.2;animation:twinkle var(--d,4s) ease-in-out infinite}
+#sky b{position:absolute;opacity:.2;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);filter:drop-shadow(0 0 4px #fff);animation:glint var(--d,5s) ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
+@keyframes glint{0%,100%{opacity:.1;transform:scale(.5) rotate(0)}50%{opacity:.95;transform:scale(1.1) rotate(20deg)}}
+.page{position:relative;z-index:1;box-sizing:border-box;max-width:400px;min-height:100vh;margin:0 auto;padding:22px 20px 28px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:baseline;justify-content:space-between}
+.bar h1{margin:0;font:500 14px/1 var(--font);letter-spacing:.14em;text-transform:lowercase;color:var(--text)}
+.count{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+</style>
+<header class="bar">
+  <h1>jar of stars</h1>
+  <div class="count" id="count">0 stars</div>
+</header>
+
+<style>
+.jarbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%}
+.jarwrap{position:relative;width:min(300px,100%);aspect-ratio:320/420}
+.glow{position:absolute;left:-15%;right:-15%;bottom:-4%;height:55%;background:radial-gradient(closest-side,rgba(242,210,139,.32),transparent);opacity:var(--glow,.2);filter:blur(10px);pointer-events:none;transition:opacity 1s}
+#jar{position:relative;display:block;width:100%;height:100%;touch-action:manipulation}
+.note{min-height:64px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.hint{margin:0;font-size:14px;color:var(--dim)}
+.note-paper{max-width:340px;font-size:18px;line-height:1.45;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;animation:unfold .4s ease-out}
+@keyframes unfold{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.note-date{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+</style>
+<section class="jarbox" aria-label="The jar">
+  <div class="jarwrap" id="wrap">
+    <div class="glow"></div>
+    <canvas id="jar" role="img" aria-label="A glass jar filling with folded paper stars"></canvas>
+  </div>
+  <div class="note" id="note" role="status" aria-live="polite"></div>
+</section>
+
+<style>
+.write{display:flex;gap:10px;align-items:stretch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.paper{display:block;box-sizing:border-box;flex:1;min-width:0;height:60px;padding:19px 18px;border:0;border-radius:8px;background:var(--paper);color:var(--ink);font:400 17px/1.3 var(--font);resize:none;outline:none;transition:box-shadow .2s}
+.paper::placeholder{color:rgba(43,39,69,.5)}
+.paper:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.fold{flex:none;padding:0 20px;border-radius:8px;border:1px solid rgba(242,210,139,.55);background:transparent;color:var(--accent);font:500 15px var(--font);cursor:pointer;transition:background .2s,opacity .2s}
+.fold:hover:not(:disabled){background:rgba(242,210,139,.14)}
+.fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fold:disabled{opacity:.35;cursor:default}
+.actions{display:flex;justify-content:center;gap:4px 8px;flex-wrap:wrap}
+.link{background:none;border:0;padding:8px 10px;color:var(--dim);font:400 13px var(--font);cursor:pointer}
+.link:hover{color:var(--accent)}
+.link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.samples{margin:0;font-size:12px;color:var(--dim);text-align:center}
+</style>
+<form class="write" id="form" autocomplete="off">
+  <label class="sr" for="msg">Your message</label>
+  <textarea class="paper" id="msg" maxlength="280" placeholder="Write something to keep"></textarea>
+  <button class="fold" id="foldBtn" type="submit" disabled>Fold</button>
+</form>
+<div class="actions">
+  <button class="link" id="takeBtn" type="button">Take one out</button>
+  <button class="link" id="shakeBtn" type="button">Shake</button>
+  <button class="link" id="emptyBtn" type="button">Empty the jar</button>
+</div>
+<p class="samples" id="samples" hidden>The first few stars are samples. Empty the jar to start your own.</p>
+
+</main>
+
+<style>
+.strip{position:fixed;z-index:50;box-sizing:border-box;padding:19px 18px;border-radius:8px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);color:var(--ink);font:400 17px/1.3 var(--font);pointer-events:none;box-shadow:0 10px 30px rgba(8,6,30,.4)}
+.flystar{position:fixed;z-index:51;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 12px rgba(242,210,139,.5))}
+.spark{position:fixed;z-index:52;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--accent);pointer-events:none}
+</style>
+
+<script>
+(() => {
+'use strict';
+const W = 320, H = 420, CX = 160, FLOOR = 380, G = 1500, CAP = 36000, MAXB = 300;
+const KEY = 'jar-of-stars.v1';
+const COLORS = ['#f2d28b','#eaa3b3','#f3b996','#a8dcc6','#b9a8e8','#9cc7ee','#f4ecd8'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = id => document.getElementById(id);
+const cv = $('jar'), ctx = cv.getContext('2d');
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+cv.width = W * dpr; cv.height = H * dpr;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- twinkling sky ---------- */
+(() => {
+  const sky = $('sky'), frag = document.createDocumentFragment(), tints = ['#ffffff', '#ffffff', '#ffe9b8', '#d9d2ff', '#bfe0ff'];
+  for (let i = 0; i < 110; i++) {
+    const d = document.createElement('i'), s = 1 + Math.random() * 2, c = tints[i % tints.length];
+    d.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;background:${c};box-shadow:0 0 ${s*3}px ${c};--d:${(2.5+Math.random()*4.5).toFixed(2)}s;animation-delay:-${(Math.random()*7).toFixed(2)}s`;
+    frag.appendChild(d);
+  }
+  for (let i = 0; i < 14; i++) {
+    const b = document.createElement('b'), s = 9 + Math.random() * 10;
+    b.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;--d:${(4+Math.random()*5).toFixed(2)}s;animation-delay:-${(Math.random()*8).toFixed(2)}s`;
+    frag.appendChild(b);
+  }
+  sky.appendChild(frag);
+})();
+
+/* ---------- 3D origami star ---------- */
+const hex = c => [1,3,5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+function glowSprite(c) {
+  const s = document.createElement('canvas'); s.width = s.height = 64;
+  const g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 32), [r, gg, b] = hex(mix(c, '#ffffff', .2));
+  gr.addColorStop(0, `rgba(${r},${gg},${b},.55)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return s;
+}
+const PAL = COLORS.map(c => ({ dark: hex(mix(c, '#2a1d52', .5)), light: hex(mix(c, '#ffffff', .55)), base: c, glow: glowSprite(c) }));
+
+/* vertices 0-4 tips, 5-9 valleys, 10-14 top shoulders, 15-19 bottom shoulders, 20 top apex, 21 bottom apex */
+function makeV(puff) {
+  const V = [], zS = .3 * puff, zA = .42 * puff;
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; V.push([Math.cos(a), Math.sin(a), 0]); }
+  for (let i = 0; i < 5; i++) { const b = -Math.PI / 2 + i * 2 * Math.PI / 5 + Math.PI / 5; V.push([.48 * Math.cos(b), .48 * Math.sin(b), 0]); }
+  for (const sgn of [1, -1]) for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; V.push([.4 * Math.cos(a), .4 * Math.sin(a), sgn * zS]); }
+  V.push([0, 0, zA], [0, 0, -zA]);
+  return V;
+}
+const FACES = (() => {
+  const V = makeV(1), F = [];
+  const add = (a, b, c, top) => {
+    const nz = (V[b][0] - V[a][0]) * (V[c][1] - V[a][1]) - (V[b][1] - V[a][1]) * (V[c][0] - V[a][0]);
+    F.push((top ? nz < 0 : nz > 0) ? [a, c, b] : [a, b, c]);
+  };
+  for (const [off, apex, top] of [[10, 20, true], [15, 21, false]]) {
+    for (let i = 0; i < 5; i++) {
+      const S = off + i, Sn = off + (i + 1) % 5, Vi = 5 + i, Vp = 5 + (i + 4) % 5;
+      add(S, i, Vp, top); add(S, i, Vi, top); add(S, Vi, Sn, top); add(apex, S, Sn, top);
+    }
+  }
+  return F;
+})();
+const MESH1 = { V: makeV(1), F: FACES };
+const LX = -.35, LY = -.55, LZ = .76;
+const PX = new Float32Array(22), PY = new Float32Array(22), PZ = new Float32Array(22);
+function star3d(g, cx, cy, R, ci, rz, rx, ry, mesh, lw) {
+  const cz = Math.cos(rz), sz = Math.sin(rz), cxr = Math.cos(rx), sxr = Math.sin(rx), cyr = Math.cos(ry), syr = Math.sin(ry), V = mesh.V;
+  for (let i = 0; i < 22; i++) {
+    const v = V[i], x = v[0] * cz - v[1] * sz, y = v[0] * sz + v[1] * cz, z = v[2];
+    const y2 = y * cxr - z * sxr, z2 = y * sxr + z * cxr;
+    PX[i] = cx + R * (x * cyr + z2 * syr); PY[i] = cy + R * y2; PZ[i] = R * (-x * syr + z2 * cyr);
+  }
+  const p = PAL[ci], d0 = p.dark, l0 = p.light; g.lineJoin = 'round'; g.lineWidth = lw;
+  for (const f of mesh.F) {
+    const a = f[0], b = f[1], c = f[2];
+    const ux = PX[b] - PX[a], uy = PY[b] - PY[a], uz = PZ[b] - PZ[a], vx = PX[c] - PX[a], vy = PY[c] - PY[a], vz = PZ[c] - PZ[a];
+    const nz = ux * vy - uy * vx; if (nz <= 0) continue;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, l = Math.hypot(nx, ny, nz) || 1;
+    const t = clamp(.28 + .78 * (nx * LX + ny * LY + nz * LZ) / l, 0, 1);
+    g.fillStyle = g.strokeStyle = `rgb(${(d0[0] + (l0[0] - d0[0]) * t) | 0},${(d0[1] + (l0[1] - d0[1]) * t) | 0},${(d0[2] + (l0[2] - d0[2]) * t) | 0})`;
+    g.beginPath(); g.moveTo(PX[a], PY[a]); g.lineTo(PX[b], PY[b]); g.lineTo(PX[c], PY[c]); g.closePath(); g.fill(); g.stroke();
+  }
+}
+function knot(g, cx, cy, R, ci, alpha) { // flat folded pentagon the strip becomes before it puffs
+  const base = PAL[ci].base; g.save(); g.globalAlpha = alpha; g.lineJoin = 'round';
+  g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5 + .3; g.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); } g.closePath();
+  g.fillStyle = mix(base, '#ffffff', .3); g.fill(); g.lineWidth = 1.5; g.strokeStyle = mix(base, '#2a1d52', .35); g.stroke();
+  g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5 + .3; g.moveTo(cx, cy); g.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); } g.stroke();
+  g.restore();
+}
+
+/* ---------- jar shape ---------- */
+function jarPath() {
+  ctx.beginPath(); ctx.moveTo(90, 40); ctx.lineTo(90, 76);
+  ctx.bezierCurveTo(90, 106, 38, 104, 38, 142); ctx.lineTo(38, 336);
+  ctx.arcTo(38, 380, 82, 380, 44); ctx.lineTo(238, 380); ctx.arcTo(282, 380, 282, 336, 44);
+  ctx.lineTo(282, 142); ctx.bezierCurveTo(282, 104, 230, 106, 230, 76); ctx.lineTo(230, 40);
+}
+function half(y) { // inner half-width of the jar at height y
+  if (y < 76) return 66;
+  if (y < 140) { const t = (y - 76) / 64, s = t * t * (3 - 2 * t); return 66 + 52 * s; }
+  if (y <= 336) return 118;
+  const dy = y - 336; return 74 + Math.sqrt(Math.max(0, 44 * 44 - dy * dy));
+}
+
+/* ---------- physics ---------- */
+const bodies = [];
+const mk = (rec, x, y, vx, vy) => ({ x, y, vx, vy, r: rec.r, a: Math.random() * 6.28, va: (Math.random() - .5) * 2, ci: rec.c, rec, bx: (Math.random() - .5) * .8, by: (Math.random() - .5) * .8, px: Math.random() * 6, spd: 0 });
+function wall(b) {
+  const hw = half(Math.min(b.y + b.r * .6, FLOOR)) - b.r, l = CX - hw, r = CX + hw;
+  if (b.x < l) { b.x = l; if (b.vx < 0) b.vx *= -.2; } else if (b.x > r) { b.x = r; if (b.vx > 0) b.vx *= -.2; }
+  const f = FLOOR - b.r * .85;
+  if (b.y > f) { b.y = f; if (b.vy > 0) b.vy = b.vy > 60 ? -b.vy * .2 : 0; b.vx *= .92; }
+}
+function step(dt) {
+  for (const b of bodies) { b.vy += G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; b.va *= .985; }
+  for (let it = 0; it < 3; it++) {
+    for (let i = 0; i < bodies.length; i++) {
+      const p = bodies[i];
+      for (let j = i + 1; j < bodies.length; j++) {
+        const q = bodies[j]; let dx = q.x - p.x, dy = q.y - p.y; const min = (p.r + q.r) * .94;
+        if (dx > min || dx < -min || dy > min || dy < -min) continue;
+        const d2 = dx * dx + dy * dy; if (d2 >= min * min) continue;
+        let d = Math.sqrt(d2); if (d < .001) { dx = Math.random() - .5; dy = -.5; d = Math.hypot(dx, dy); }
+        const nx = dx / d, ny = dy / d, push = (min - d) / 2;
+        p.x -= nx * push; p.y -= ny * push; q.x += nx * push; q.y += ny * push;
+        const rv = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        if (rv < 0) {
+          const imp = -rv * 1.1 / 2;
+          p.vx -= nx * imp; p.vy -= ny * imp; q.vx += nx * imp; q.vy += ny * imp;
+          const tv = (q.vx - p.vx) * -ny + (q.vy - p.vy) * nx; p.va += tv * .002; q.va += tv * .002;
+        }
+      }
+    }
+    for (const b of bodies) wall(b);
+  }
+  let m = 0;
+  for (const b of bodies) {
+    const s = Math.abs(b.vx) + Math.abs(b.vy);
+    if (s < 30) { b.vx *= .85; b.vy *= .85; }
+    b.spd = s; b.px += dt * (2 + Math.min(s, 800) * .012);
+    if (s > m) m = s;
+  }
+  return m;
+}
+function settle(n) { for (let i = 0; i < n; i++) step(1 / 60); for (const b of bodies) b.spd = 0; }
+
+/* ---------- render ---------- */
+let selRec = null;
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.save(); jarPath();
+  const gr = ctx.createLinearGradient(38, 0, 282, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,.09)'); gr.addColorStop(.5, 'rgba(255,255,255,.025)'); gr.addColorStop(1, 'rgba(255,255,255,.07)');
+  ctx.fillStyle = gr; ctx.fill(); ctx.restore();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.ellipse(CX, 40, 70, 8, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .45;
+  for (const b of bodies) { const s = b.r * 3.4; ctx.drawImage(PAL[b.ci].glow, b.x - s / 2, b.y - s / 2, s, s); }
+  ctx.restore();
+  const order = bodies.slice().sort((a, b) => a.y - b.y);
+  for (const b of order) {
+    const sel = b.rec === selRec, wob = Math.min(.7, b.spd / 700);
+    star3d(ctx, b.x, b.y, b.r * 1.08 * (sel ? 1.15 : 1), b.ci, b.a, b.bx + wob * Math.sin(b.px), b.by + wob * Math.cos(b.px * 1.3), MESH1, Math.max(.5, b.r * .06));
+    if (sel) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 6, 0, 7); ctx.strokeStyle = 'rgba(242,210,139,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  jarPath(); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(CX, 40, 70, 8, 0, 0, Math.PI); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(CX, 40, 74, 10, 0, 0, Math.PI); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.17)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(53, 168); ctx.lineTo(53, 318); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(53, 336); ctx.lineTo(53, 340); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(268, 176); ctx.lineTo(268, 236); ctx.stroke();
+}
+let raf = 0, last = 0, calm = 0;
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  const m = Math.max(step(dt / 2), step(dt / 2)); draw();
+  calm = m < 30 ? calm + 1 : 0;
+  if (calm > 40) { raf = 0; for (const b of bodies) b.spd = 0; draw(); return; }
+  raf = requestAnimationFrame(tick);
+}
+function start() { calm = 0; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+
+/* ---------- data ---------- */
+const SAMPLES = [
+  ['You were braver today than you think.', 0], ['Call someone you miss.', 1], ['The light at five o’clock is worth stopping for.', 3],
+  ['Nothing here needs to be perfect.', 4], ['Ask for help. It’s allowed.', 5], ['Look how far you’ve come.', 2]
+];
+const landed = new Set();
+function loadRecs() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw !== null) {
+      const a = JSON.parse(raw);
+      if (Array.isArray(a)) return a.filter(x => x && typeof x.t === 'string').map((x, i) => ({
+        t: x.t.slice(0, 280), d: +x.d || Date.now(), s: !!x.s,
+        c: Number.isInteger(x.c) && x.c >= 0 && x.c < COLORS.length ? x.c : i % COLORS.length, r: clamp(+x.r || 10, 5, 15)
+      }));
+    }
+  } catch (e) {}
+  return null;
+}
+function saveRecs() { try { localStorage.setItem(KEY, JSON.stringify(recs)); } catch (e) {} }
+let recs = loadRecs();
+if (recs === null) recs = SAMPLES.map(([t, c]) => ({ t, c, d: Date.now(), r: 12.5 + Math.random() * 2, s: true }));
+const radiusFor = n => clamp(Math.sqrt(30000 / (Math.PI * (n + 1))), 5.5, 15) * (.92 + Math.random() * .16);
+
+function layout() {
+  const list = []; let area = 0;
+  for (let i = recs.length - 1; i >= 0; i--) { area += Math.PI * recs[i].r ** 2; if (area > CAP || list.length >= MAXB) break; list.unshift(recs[i]); }
+  bodies.length = 0; landed.clear(); recs.forEach(r => landed.add(r));
+  const avg = list.reduce((s, x) => s + x.r, 0) / Math.max(list.length, 1);
+  const cols = Math.max(3, Math.floor(200 / (avg * 1.9))), rowH = avg * 1.8;
+  list.forEach((rec, k) => {
+    const col = k % cols, row = Math.floor(k / cols);
+    bodies.push(mk(rec, CX - 100 + col * (200 / (cols - 1)) + (Math.random() - .5) * 4, FLOOR - rec.r - row * rowH - Math.random() * 3, 0, 0));
+  });
+  settle(160);
+}
+function trim() {
+  let area = 0;
+  for (let i = bodies.length - 1; i >= 0; i--) { area += Math.PI * bodies[i].r ** 2; if (area > CAP) { bodies.splice(0, i + 1); break; } }
+  if (bodies.length > MAXB) bodies.splice(0, bodies.length - MAXB);
+}
+
+/* ---------- ui ---------- */
+const noteEl = $('note'), countEl = $('count');
+function fmtDate(rec) { return rec.s ? 'Sample' : new Date(rec.d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+function renderNote() {
+  noteEl.replaceChildren();
+  if (!selRec) {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.textContent = landed.size ? 'Tap a star to read it.' : 'The jar is empty. Write the first one.';
+    noteEl.appendChild(p); return;
+  }
+  const paper = document.createElement('div'); paper.className = 'note-paper'; paper.textContent = selRec.t;
+  const date = document.createElement('div'); date.className = 'note-date'; date.textContent = fmtDate(selRec);
+  noteEl.append(paper, date);
+}
+function ui() {
+  const n = landed.size;
+  countEl.textContent = n === 1 ? '1 star' : n + ' stars';
+  $('wrap').style.setProperty('--glow', Math.min(1, .2 + n / 50));
+  $('samples').hidden = !recs.some(r => r.s && landed.has(r));
+  renderNote();
+}
+function select(rec) { selRec = rec; renderNote(); draw(); }
+
+function pick(e) {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  for (let i = bodies.length - 1; i >= 0; i--) if (Math.hypot(bodies[i].x - x, bodies[i].y - y) <= bodies[i].r + 4) return bodies[i];
+  return null;
+}
+cv.addEventListener('pointerdown', e => { const b = pick(e); if (b) { b.vy = -260; select(b.rec); start(); } else select(null); });
+cv.addEventListener('pointermove', e => { cv.style.cursor = pick(e) ? 'pointer' : 'default'; });
+
+$('takeBtn').addEventListener('click', () => {
+  const pool = recs.filter(r => landed.has(r)); if (!pool.length) { select(null); return; }
+  const rec = pool[Math.floor(Math.random() * pool.length)], b = bodies.find(x => x.rec === rec);
+  if (b) { b.vy = -520; b.vx = (Math.random() - .5) * 120; start(); }
+  select(rec);
+});
+$('shakeBtn').addEventListener('click', () => {
+  for (const b of bodies) { b.vy = -(300 + Math.random() * 380); b.vx = (Math.random() - .5) * 260; b.va = (Math.random() - .5) * 10; }
+  start();
+});
+let armed = 0; const emptyBtn = $('emptyBtn');
+emptyBtn.addEventListener('click', () => {
+  if (!armed) {
+    emptyBtn.textContent = 'Tap again to empty';
+    armed = setTimeout(() => { armed = 0; emptyBtn.textContent = 'Empty the jar'; }, 3000); return;
+  }
+  clearTimeout(armed); armed = 0; emptyBtn.textContent = 'Empty the jar';
+  recs = []; bodies.length = 0; landed.clear(); selRec = null; saveRecs(); ui(); draw();
+});
+
+/* ---------- writing and folding ---------- */
+const msg = $('msg'), foldBtn = $('foldBtn');
+const sync = () => { foldBtn.disabled = !msg.value.trim(); };
+msg.addEventListener('input', sync);
+msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('form').requestSubmit(); } });
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = msg.value.trim(); if (!text) return;
+  const rect = msg.getBoundingClientRect();
+  msg.value = ''; sync();
+  const rec = { t: text, d: Date.now(), c: Math.floor(Math.random() * COLORS.length), r: radiusFor(recs.length) };
+  recs.push(rec); saveRecs();
+  fold(rec, rect, text); msg.focus({ preventScroll: true });
+});
+
+function land(rec, x, pose) {
+  landed.add(rec);
+  const b = mk(rec, x == null ? CX + (Math.random() - .5) * 20 : x, 52, (Math.random() - .5) * 40, 140);
+  if (pose) { b.a = pose.rz; b.bx = pose.rx; b.by = pose.ry; }
+  bodies.push(b); trim(); ui();
+  if (reduce) { settle(140); draw(); } else start();
+}
+function sparkle(cx, cy) {
+  for (let i = 0; i < 9; i++) {
+    const s = document.createElement('span'); s.className = 'spark'; s.style.left = cx + 'px'; s.style.top = cy + 'px';
+    document.body.appendChild(s);
+    const a = i / 9 * Math.PI * 2 + Math.random() * .4, d = 36 + Math.random() * 30;
+    s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(0)`, opacity: 0 }], { duration: 700, easing: 'ease-out' }).finished.then(() => s.remove(), () => s.remove());
+  }
+}
+const anim = (ms, fn) => new Promise(res => { const t0 = performance.now(); (function f(now) { const t = clamp((now - t0) / ms, 0, 1); fn(t); t < 1 ? requestAnimationFrame(f) : res(); })(t0); });
+const easeOutBack = t => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
+const smooth = t => t * t * (3 - 2 * t);
+
+async function fold(rec, rect, text) {
+  if (reduce) { land(rec); return; }
+  const strip = document.createElement('div'); strip.className = 'strip'; strip.textContent = text;
+  Object.assign(strip.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+  const FS = 160, SR = 60, cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const fc = document.createElement('canvas'); fc.className = 'flystar'; fc.width = fc.height = FS * dpr;
+  Object.assign(fc.style, { width: FS + 'px', height: FS + 'px', left: cx - FS / 2 + 'px', top: cy - FS / 2 + 'px', transform: 'scale(.3)', opacity: 0 });
+  const fg = fc.getContext('2d'); fg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  document.body.append(strip, fc);
+  try {
+    await strip.animate([
+      { transform: 'scale(1,1)', color: '#2b2745', offset: 0 },
+      { transform: 'scale(1,.55)', color: 'rgba(43,39,69,0)', offset: .25 },
+      { transform: 'scale(.92,.06)', color: 'rgba(43,39,69,0)', offset: .65 },
+      { transform: 'scale(.2,.05) rotate(-10deg)', color: 'rgba(43,39,69,0)', offset: 1 }
+    ], { duration: 900, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).finished;
+    sparkle(cx, cy);
+    strip.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.then(() => strip.remove(), () => strip.remove());
+    fc.style.opacity = 1;
+    await anim(640, t => { // the knotted pentagon puffs into a star
+      const e = easeOutBack(t), puff = clamp(.08 + .92 * e, .08, 1.15), k = 1 - e;
+      fg.clearRect(0, 0, FS, FS);
+      knot(fg, FS / 2, FS / 2, SR * .5, rec.c, 1 - Math.min(1, t * 2.2));
+      fg.globalAlpha = Math.min(1, t * 4);
+      star3d(fg, FS / 2, FS / 2, SR * (.55 + .45 * e), rec.c, -1.3 * k, .8 * k, -.6 * k, { V: makeV(puff), F: FACES }, 1.2);
+      fg.globalAlpha = 1;
+      fc.style.transform = `scale(${.8 * (.5 + .5 * e)})`;
+    });
+    const jr = cv.getBoundingClientRect(), sx = jr.width / W, sy = jr.height / H, jit = (Math.random() - .5) * 20;
+    const dx = jr.left + (CX + jit) * sx - cx, dy = jr.top + 52 * sy - cy, sEnd = rec.r * 1.08 * sx / SR;
+    const ex = dx >= 0 ? -70 : 70, pose = { rz: 0, rx: 0, ry: 0 }, tx = (Math.random() - .5) * .8, ty = (Math.random() - .5) * .8;
+    await anim(1050, t => {
+      const e = smooth(t), u = 1 - e;
+      const x = 2 * u * e * (dx * .15 + ex) + e * e * dx, y = 2 * u * e * (dy * .05 - 110) + e * e * dy;
+      const w = 1 - t, rz = t * 7, rx = .9 * Math.sin(t * 6) * w + tx * t, ry = .9 * Math.cos(t * 5) * w + ty * t;
+      pose.rz = rz % (Math.PI * 2); pose.rx = rx; pose.ry = ry;
+      fg.clearRect(0, 0, FS, FS); star3d(fg, FS / 2, FS / 2, SR, rec.c, rz, rx, ry, MESH1, 1.2);
+      fc.style.transform = `translate(${x}px,${y}px) scale(${.8 + (sEnd - .8) * e})`;
+    });
+    fc.remove(); land(rec, CX + jit, pose);
+  } catch (err) { strip.remove(); fc.remove(); land(rec); }
+}
+
+/* ---------- start ---------- */
+layout(); ui(); draw();
+})();
+</script>
+</body>
+</html>
